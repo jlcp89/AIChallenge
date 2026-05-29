@@ -1,0 +1,71 @@
+{
+  "prompt": "v2",
+  "model": "qwen2.5vl:7b",
+  "pathway": "local",
+  "resolution_px": 768,
+  "jpeg_quality": 85,
+  "ocr": false,
+  "input_tokens": 10612,
+  "output_tokens": 661,
+  "cost_usd_9examples": 0.0006628000000000001,
+  "quality": 0.9047619047619048,
+  "composite_vs_ref": 1365.0602063396268,
+  "per_column": {
+    "Vendor Name": 0.8888888888888888,
+    "Date": 0.8888888888888888,
+    "Category": 1.0,
+    "Subtotal": 0.8888888888888888,
+    "Tax": 0.6666666666666666,
+    "Tip": 1.0,
+    "Total": 1.0
+  },
+  "per_receipt": {
+    "receipt_01.jpg": false,
+    "receipt_03.jpg": false,
+    "receipt_12.jpg": false,
+    "receipt_14.jpg": false,
+    "receipt_16.jpg": false,
+    "receipt_20.jpg": true,
+    "receipt_21.jpg": true,
+    "receipt_23.jpg": true,
+    "receipt_28.jpg": true
+  },
+  "errors": [
+    {
+      "file": "receipt_01.jpg",
+      "col": "Date",
+      "pred": "08/29/2024",
+      "ref": "08/23/2024"
+    },
+    {
+      "file": "receipt_03.jpg",
+      "col": "Tax",
+      "pred": "2.15",
+      "ref": 1.45
+    },
+    {
+      "file": "receipt_12.jpg",
+      "col": "Vendor Name",
+      "pred": "Office Depot",
+      "ref": "Office Depot/Office Max"
+    },
+    {
+      "file": "receipt_14.jpg",
+      "col": "Subtotal",
+      "pred": "244.00",
+      "ref": 234
+    },
+    {
+      "file": "receipt_14.jpg",
+      "col": "Tax",
+      "pred": "",
+      "ref": 10
+    },
+    {
+      "file": "receipt_16.jpg",
+      "col": "Tax",
+      "pred": "5.02",
+      "ref": null
+    }
+  ]
+}

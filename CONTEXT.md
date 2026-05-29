@@ -25,6 +25,16 @@ Win Attom Lab's **Lean AI Challenge**. The contest converts 30 machine-printed r
 
 **Held-out 21**: the 21 receipts evaluators run the submitted recipe against. Never seen by the contestant. Building margin to the 80% floor on the 9 examples is how we hedge against these.
 
+**Cascade**: a multi-model topology where the cheap model (local) processes every receipt and a smarter/costlier model (Nano) re-processes only the subset the cheap model flags as low-confidence. The cost-vs-quality alternative to a single-model, single-shot recipe. _Avoid_: calling any multi-step recipe a "cascade" — a cascade specifically routes *between models* by confidence, not merely extract-then-verify with one model.
+
+**Model strategy (decided 2026-05-28)**: local-first. Qwen2.5-VL (local, $0.05/$0.20) is the primary candidate; measure on the 9 examples, escalate to Nano or a [[Cascade]] only if local cannot clear the 80% floor with held-out margin. Gemini 2.5 Flash (6× Nano output cost) is out unless the cheaper models fail the floor.
+
+**Input mode**: how each receipt is presented to the model. Four candidates, to be decided by measurement (not a priori): (1) full-res image, (2) cheap/low-res image, (3) cheap image + OCR text, (4) OCR text only. The recipe may legitimately specify *input transforms* (resize, re-encode, OCR via Tesseract) — these are not the forbidden "arbitrary code", which refers only to *deriving the 7 answer fields* in code. Adding OCR text to an image *raises* input tokens; replacing the image with OCR text *lowers* them but risks layout-dependent fields (tax-vs-surcharge, subtotal-vs-total, blank-vs-zero). _Avoid_: assuming OCR always helps — it can anchor the model on its own errors (logos, faded thermal, handwritten tips).
+
+**Input-mode decision (RESOLVED 2026-05-28)**: image-only at 768px, no OCR (see ADR-004). Benchmarked all four modes on the 9 examples (local Qwen2.5-VL): ocr_only 63.5% (below floor), image_full 84.1% (dominated), image_cheap/768 85.7%, cheap_ocr 90.5%. After prompt v2 the image-only mode reached 90.5% on its own, matching cheap_ocr at lower cost — OCR retired.
+
+**Champion (promoted 2026-05-28)**: prompt **v2** + local `qwen2.5vl:7b` + 768px image, no OCR. 90.5% quality on the 9 examples, ~$0.000663 / 9 receipts (contest local pricing). Two attempts to beat it (v3, v4) both regressed to 88.9%. Lives in `recipe.md` (submission) + `outputs/champion/`.
+
 ## Architecture Decisions
 
 ### ADR-001: Python + pytest as the iteration harness language
@@ -56,6 +66,12 @@ Win Attom Lab's **Lean AI Challenge**. The contest converts 30 machine-printed r
 - **Blank ≠ $0.00.** Blank = not on receipt; $0.00 = explicitly shown as zero. The scorer MUST distinguish.
 - **Cost computation uses contest pricing** (`$0.10/$0.40`, `$0.30/$2.50`, `$0.05/$0.20` per M tokens), NOT vendor real-world prices.
 - **`outputs/champion/` is read-only by hooks.** Never overwrite the champion without an explicit promotion ceremony.
+
+### ADR-004: Input representation — image-only at 768px, local Qwen2.5-VL, no OCR
+- **Status**: accepted (2026-05-28)
+- **Context**: The recipe must present each receipt to the model somehow. "No arbitrary code" forbids deriving the 7 fields in code, but *input transforms* (resize, re-encode, OCR) are allowed in the prose recipe. We benchmarked four input modes on the 9 examples with one constant model (`qwen2.5vl:7b`): full-res image, low-res image, low-res image + Tesseract OCR, and OCR-text-only. We then swept resolution (512/640/768) under an improved prompt (v2).
+- **Decision**: Image-only at **768px**, JPEG 85, **no OCR**. (1) OCR-text-only scored 63.5% — below the floor — because flat OCR destroys the layout that disambiguates tax-vs-surcharge and subtotal-vs-total. (2) Adding OCR to the image helped a *weak* prompt (+5pts) but, once the prompt was tuned (v2), image-only matched it at lower cost, so OCR was retired (pure overhead + anchoring risk). (3) 768px is the cost floor: a legibility cliff between 640 and 768 costs ~6 quality points below 768 (digit misreads); above 768 only adds tokens.
+- **Consequences**: Simplest possible recipe — resize → prompt → parse. The evaluator needs no OCR tooling, there is no "is the converter a model?" compliance question, and fewer variables can drift between our run and theirs. Cost is ~$0.000663 per 9 receipts at 90.5% quality.
 
 ## ADR Archive
 

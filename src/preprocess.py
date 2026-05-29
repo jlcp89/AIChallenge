@@ -4,10 +4,28 @@
 - Returns JPEG bytes suitable for direct upload to a vision API.
 - Pillow `thumbnail` preserves aspect ratio (receipts are typically tall & narrow).
 - Receipts are machine-printed; legibility floor is well below quality=100.
+
+`ocr_text(image_path) -> str`
+- Tesseract OCR transcription. An *input transform* (allowed in the recipe),
+  not answer-derivation. Used to bench OCR-assisted input modes.
 """
 
+import io
 from pathlib import Path
+
+import pytesseract
+from PIL import Image
 
 
 def prepare(image_path: Path, max_side: int = 1280, jpeg_quality: int = 85) -> bytes:
-    raise NotImplementedError("Pillow: open → thumbnail((max_side, max_side)) → save to BytesIO JPEG.")
+    with Image.open(image_path) as img:
+        rgb = img.convert("RGB")
+        rgb.thumbnail((max_side, max_side))
+        buf = io.BytesIO()
+        rgb.save(buf, format="JPEG", quality=jpeg_quality)
+        return buf.getvalue()
+
+
+def ocr_text(image_path: Path) -> str:
+    with Image.open(image_path) as img:
+        return pytesseract.image_to_string(img).strip()
