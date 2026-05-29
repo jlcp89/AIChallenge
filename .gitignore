@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# uv / venv
+.venv/
+.python-version
+
+# Env & secrets
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Personal / local
+CLAUDE.local.md
+
+# Outputs (kept locally for review; not for VCS)
+outputs/run_*/
+outputs/scratch/
+# Keep outputs/champion/ in VCS so the regression gate has a reference point.
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp

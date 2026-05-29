@@ -1,0 +1,39 @@
+[project]
+name = "aichallenge"
+version = "0.0.1"
+description = "Iteration harness for Attom Lab's Lean AI Challenge receipt-extraction recipe."
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.40",
+    "google-genai>=0.3",
+    "ollama>=0.3",
+    "pillow>=10.4",
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-xdist>=3.6",
+    "ruff>=0.6",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "edge_case: receipts with rules-ambiguous content (multi-day hotels, surcharges, gratuity + service fee)",
+    "hotel: hotel folio receipts (checkout-date rule)",
+    "gas: gas station receipts (Fuel category)",
+    "slow: hits live vendor APIs; skipped on inner dev loop",
+]
+addopts = "-ra"
