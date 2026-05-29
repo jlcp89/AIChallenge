@@ -17,3 +17,4 @@ Written by `/wrap`. Read by `/recover`.
 ## Entries
 
 <!-- newest first; do not edit by hand — managed by /wrap -->
+2026-05-28 | ticket-none | dev | fa143f5 | problem: choose the input representation and ship a recipe with no measured baseline | fix: built harness, benched 4 input modes + resolution sweep, locked v2 image@768 no-OCR champion (90.5%) | ref: ADR-004; recipe.md

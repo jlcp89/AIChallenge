@@ -8,9 +8,11 @@ Work items for the Lean AI Challenge submission. Use `/new-feature` to add items
 
 ## Bootstrap the iteration harness
 
-**Status:** not-started
+**Status:** done (2026-05-28)
 **Created:** 2026-05-28
 **Priority:** high
+
+> **Done (commit fa143f5):** Harness implemented and exercised end-to-end (preprocess/extract/score/reference/bench/sweep/promote). Deviation from the original plan: wired the **local** pathway (`qwen2.5vl:7b`) instead of GPT-4.1 Nano, per ADR-001's local-first decision (ADR-004). `tests/test_recipe.py` is still a skip stub — the real eval lives in `src/bench.py`/`src/sweep.py`; rewiring it into a ≥80% regression gate is the open follow-up.
 
 ### Problem
 The repo has the contest brief and example data, but no Python harness, no `recipe.md`, and no `prompts/v1.md`. Without these, every iteration has to be done by hand in a vendor playground, which is too slow to reach a winning submission.
@@ -55,9 +57,11 @@ Follow the layout in `CLAUDE.md` § Tech Stack and the structure in `CONTEXT.md`
 
 ## First end-to-end run on GPT-4.1 Nano
 
-**Status:** not-started
+**Status:** done — superseded by local-first (2026-05-28)
 **Created:** 2026-05-28
 **Priority:** high
+
+> **Superseded (commit fa143f5):** The first end-to-end baseline was established on the **local** Qwen2.5-VL pathway, not GPT-4.1 Nano (ADR-004: local has a structural cost advantage and cleared the floor at 90.5%). `outputs/champion/` is initialized to that run. GPT-4.1 Nano was never run; it remains a fallback only if the held-out 21 push local below the floor.
 
 ### Problem
 We need a baseline number on the cheapest non-local allowed model to anchor every subsequent optimization. Without a baseline, we can't tell whether a prompt change is a real win.
@@ -92,9 +96,9 @@ Use OpenAI's `chat.completions.create` with vision (image as base64 data URL or 
 
 Future items, move up when ready.
 
-- Image-preprocessing sweep (`max_side ∈ {1024, 1280, 1568, 2048}` × `jpeg_quality ∈ {75, 85, 95}`).
-- Gemini 2.5 Flash pathway alongside GPT-4.1 Nano (same prompt, A/B comparison).
-- Ollama local-model pathway (Qwen2.5-VL 7B as the first candidate).
-- Multi-step recipe: cheap extract → expensive verifier for ambiguous categories only.
-- Few-shot prompt with 2-3 hard examples in-context.
-- Process documentation draft (must be polished — ±10% of final score).
+- ~~Image-preprocessing sweep~~ — **done (2026-05-28)**: swept `max_side ∈ {512,640,768}` (downward — the cost direction); 768 is the floor (cliff below it). `jpeg_quality` left at 85, not swept.
+- Gemini 2.5 Flash pathway alongside GPT-4.1 Nano (same prompt, A/B comparison). — not pursued; local cleared the floor cheaper.
+- ~~Ollama local-model pathway (Qwen2.5-VL 7B)~~ — **done (2026-05-28)**: this is the champion.
+- Multi-step recipe: cheap extract → expensive verifier for ambiguous categories only. — still open; a Nano second-opinion on **Tax only** (the 67% weak column) is the most promising version.
+- Few-shot prompt with 2-3 hard examples in-context. — still open; untried lever for the hard cases (two-rate tax, hotel folio).
+- ~~Process documentation draft~~ — **done (2026-05-28)**: `process-doc.md` written with the full decision trail.

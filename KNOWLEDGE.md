@@ -12,6 +12,12 @@ Debugging insights, environment quirks, and dependency gotchas that survive acro
 - **Prevention**: How to avoid it next time?
 -->
 
+### `uv run pytest` fails with ModuleNotFoundError while `uv run python` works
+- **Context**: Running the proof cycle after `uv sync`; the bench ran fine but `uv run pytest` errored on `import openpyxl`.
+- **Problem**: `uv sync` installs default deps but NOT the `[project.optional-dependencies].dev` *extra*, so pytest was never in `.venv`. `uv run pytest` then fell back to a global `~/.local/bin/pytest` whose environment lacks the project deps.
+- **Solution**: `uv sync --extra dev` (installs pytest/ruff/pytest-xdist into `.venv`); run tests as `uv run python -m pytest` to force the venv interpreter.
+- **Prevention**: Treat `--extra dev` (or a `[dependency-groups]` migration) as part of bootstrap; verify with `uv run which pytest` pointing inside `.venv`.
+
 ### Qwen2.5-VL 7B is globally sensitive to prompt wording
 - **Context**: Iterating prompt versions to fix specific field errors (v2 → v3/v4).
 - **Problem**: Editing ONLY the Tax rule (v4) broke unrelated fields — receipt_14 Date and receipt_20 Total — that were correct in v2. v3 did the same (broke receipt_20 + receipt_21). Both attempts regressed 90.5% → 88.9%.
