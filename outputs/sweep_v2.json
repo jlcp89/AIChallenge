@@ -1,0 +1,386 @@
+[
+  {
+    "config": "img@512",
+    "side": 512,
+    "use_ocr": false,
+    "overall": 0.8412698412698413,
+    "per_column": {
+      "Vendor Name": 1.0,
+      "Date": 0.6666666666666666,
+      "Category": 1.0,
+      "Subtotal": 0.8888888888888888,
+      "Tax": 0.5555555555555556,
+      "Tip": 1.0,
+      "Total": 0.7777777777777778
+    },
+    "input_tokens": 8451,
+    "output_tokens": 664,
+    "cost": 0.00055535,
+    "errors": [
+      {
+        "file": "receipt_01.jpg",
+        "col": "Date",
+        "pred": "08/29/2024",
+        "ref": "08/23/2024"
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Date",
+        "pred": "11/17/2017",
+        "ref": "11/13/2017"
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Tax",
+        "pred": "7.50",
+        "ref": 1.45
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Total",
+        "pred": "29.24",
+        "ref": 23.19
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Date",
+        "pred": "05/14/2024",
+        "ref": "05/16/2024"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "244.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      },
+      {
+        "file": "receipt_28.jpg",
+        "col": "Tax",
+        "pred": "4.60",
+        "ref": 4.68
+      },
+      {
+        "file": "receipt_28.jpg",
+        "col": "Total",
+        "pred": "56.50",
+        "ref": 56.58
+      }
+    ]
+  },
+  {
+    "config": "img+ocr@512",
+    "side": 512,
+    "use_ocr": true,
+    "overall": 0.9047619047619048,
+    "per_column": {
+      "Vendor Name": 1.0,
+      "Date": 1.0,
+      "Category": 1.0,
+      "Subtotal": 0.7777777777777778,
+      "Tax": 0.6666666666666666,
+      "Tip": 1.0,
+      "Total": 0.8888888888888888
+    },
+    "input_tokens": 10606,
+    "output_tokens": 664,
+    "cost": 0.0006631000000000001,
+    "errors": [
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "244.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      },
+      {
+        "file": "receipt_21.jpg",
+        "col": "Subtotal",
+        "pred": "29.12",
+        "ref": 25.12
+      },
+      {
+        "file": "receipt_28.jpg",
+        "col": "Tax",
+        "pred": "4.60",
+        "ref": 4.68
+      },
+      {
+        "file": "receipt_28.jpg",
+        "col": "Total",
+        "pred": "56.59",
+        "ref": 56.58
+      }
+    ]
+  },
+  {
+    "config": "img@640",
+    "side": 640,
+    "use_ocr": false,
+    "overall": 0.8412698412698413,
+    "per_column": {
+      "Vendor Name": 0.8888888888888888,
+      "Date": 0.6666666666666666,
+      "Category": 1.0,
+      "Subtotal": 0.6666666666666666,
+      "Tax": 0.6666666666666666,
+      "Tip": 1.0,
+      "Total": 1.0
+    },
+    "input_tokens": 9489,
+    "output_tokens": 668,
+    "cost": 0.0006080500000000001,
+    "errors": [
+      {
+        "file": "receipt_01.jpg",
+        "col": "Date",
+        "pred": "08/29/2024",
+        "ref": "08/23/2024"
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Subtotal",
+        "pred": "23.19",
+        "ref": 21.74
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Tax",
+        "pred": "6.50",
+        "ref": 1.45
+      },
+      {
+        "file": "receipt_12.jpg",
+        "col": "Vendor Name",
+        "pred": "Office Depot OfficeMax",
+        "ref": "Office Depot/Office Max"
+      },
+      {
+        "file": "receipt_12.jpg",
+        "col": "Subtotal",
+        "pred": "46.90",
+        "ref": 21.37
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Date",
+        "pred": "05/15/2024",
+        "ref": "05/16/2024"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "117.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "5.00",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      },
+      {
+        "file": "receipt_20.jpg",
+        "col": "Date",
+        "pred": "07/28/2019",
+        "ref": "07/26/2019"
+      }
+    ]
+  },
+  {
+    "config": "img+ocr@640",
+    "side": 640,
+    "use_ocr": true,
+    "overall": 0.9047619047619048,
+    "per_column": {
+      "Vendor Name": 0.8888888888888888,
+      "Date": 0.8888888888888888,
+      "Category": 1.0,
+      "Subtotal": 0.7777777777777778,
+      "Tax": 0.7777777777777778,
+      "Tip": 1.0,
+      "Total": 1.0
+    },
+    "input_tokens": 11644,
+    "output_tokens": 670,
+    "cost": 0.0007162000000000001,
+    "errors": [
+      {
+        "file": "receipt_12.jpg",
+        "col": "Vendor Name",
+        "pred": "Office DEPOT OfficeMax",
+        "ref": "Office Depot/Office Max"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Date",
+        "pred": "05/14/2024",
+        "ref": "05/16/2024"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "117.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "5.00",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      },
+      {
+        "file": "receipt_21.jpg",
+        "col": "Subtotal",
+        "pred": "29.12",
+        "ref": 25.12
+      }
+    ]
+  },
+  {
+    "config": "img@768",
+    "side": 768,
+    "use_ocr": false,
+    "overall": 0.9047619047619048,
+    "per_column": {
+      "Vendor Name": 0.8888888888888888,
+      "Date": 0.8888888888888888,
+      "Category": 1.0,
+      "Subtotal": 0.8888888888888888,
+      "Tax": 0.6666666666666666,
+      "Tip": 1.0,
+      "Total": 1.0
+    },
+    "input_tokens": 10612,
+    "output_tokens": 661,
+    "cost": 0.0006628000000000001,
+    "errors": [
+      {
+        "file": "receipt_01.jpg",
+        "col": "Date",
+        "pred": "08/29/2024",
+        "ref": "08/23/2024"
+      },
+      {
+        "file": "receipt_03.jpg",
+        "col": "Tax",
+        "pred": "2.15",
+        "ref": 1.45
+      },
+      {
+        "file": "receipt_12.jpg",
+        "col": "Vendor Name",
+        "pred": "Office Depot",
+        "ref": "Office Depot/Office Max"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "244.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      }
+    ]
+  },
+  {
+    "config": "img+ocr@768",
+    "side": 768,
+    "use_ocr": true,
+    "overall": 0.9047619047619048,
+    "per_column": {
+      "Vendor Name": 1.0,
+      "Date": 0.8888888888888888,
+      "Category": 1.0,
+      "Subtotal": 0.7777777777777778,
+      "Tax": 0.7777777777777778,
+      "Tip": 1.0,
+      "Total": 0.8888888888888888
+    },
+    "input_tokens": 12767,
+    "output_tokens": 664,
+    "cost": 0.0007711500000000001,
+    "errors": [
+      {
+        "file": "receipt_14.jpg",
+        "col": "Date",
+        "pred": "05/14/2024",
+        "ref": "05/16/2024"
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Subtotal",
+        "pred": "244.00",
+        "ref": 234
+      },
+      {
+        "file": "receipt_14.jpg",
+        "col": "Tax",
+        "pred": "",
+        "ref": 10
+      },
+      {
+        "file": "receipt_16.jpg",
+        "col": "Tax",
+        "pred": "5.02",
+        "ref": null
+      },
+      {
+        "file": "receipt_20.jpg",
+        "col": "Total",
+        "pred": "40.92",
+        "ref": 47.02
+      },
+      {
+        "file": "receipt_21.jpg",
+        "col": "Subtotal",
+        "pred": "29.12",
+        "ref": 25.12
+      }
+    ]
+  }
+]

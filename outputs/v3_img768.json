@@ -1,0 +1,155 @@
+{
+  "config": "img@768",
+  "prompt": "v3",
+  "overall": 0.8888888888888888,
+  "per_column": {
+    "Vendor Name": 0.8888888888888888,
+    "Date": 0.8888888888888888,
+    "Category": 1.0,
+    "Subtotal": 0.8888888888888888,
+    "Tax": 0.6666666666666666,
+    "Tip": 1.0,
+    "Total": 0.8888888888888888
+  },
+  "per_receipt": {
+    "receipt_01.jpg": false,
+    "receipt_03.jpg": false,
+    "receipt_12.jpg": false,
+    "receipt_14.jpg": false,
+    "receipt_16.jpg": true,
+    "receipt_20.jpg": false,
+    "receipt_21.jpg": false,
+    "receipt_23.jpg": true,
+    "receipt_28.jpg": true
+  },
+  "errors": [
+    {
+      "file": "receipt_01.jpg",
+      "col": "Date",
+      "pred": "08/29/2024",
+      "ref": "08/23/2024"
+    },
+    {
+      "file": "receipt_03.jpg",
+      "col": "Tax",
+      "pred": "2.19",
+      "ref": 1.45
+    },
+    {
+      "file": "receipt_12.jpg",
+      "col": "Vendor Name",
+      "pred": "Office Depot",
+      "ref": "Office Depot/Office Max"
+    },
+    {
+      "file": "receipt_14.jpg",
+      "col": "Subtotal",
+      "pred": "229.00",
+      "ref": 234
+    },
+    {
+      "file": "receipt_14.jpg",
+      "col": "Tax",
+      "pred": "5.00",
+      "ref": 10
+    },
+    {
+      "file": "receipt_20.jpg",
+      "col": "Total",
+      "pred": "40.92",
+      "ref": 47.02
+    },
+    {
+      "file": "receipt_21.jpg",
+      "col": "Tax",
+      "pred": "",
+      "ref": 1.66
+    }
+  ],
+  "input_tokens": 11557,
+  "output_tokens": 656,
+  "cost": 0.00070905,
+  "predicted": [
+    {
+      "Vendor Name": "Costco",
+      "Date": "08/29/2024",
+      "Category": "Fuel",
+      "Subtotal": "25.46",
+      "Tax": "",
+      "Tip": "",
+      "Total": "25.46"
+    },
+    {
+      "Vendor Name": "Walmart",
+      "Date": "11/13/2017",
+      "Category": "Other",
+      "Subtotal": "21.74",
+      "Tax": "2.19",
+      "Tip": "",
+      "Total": "23.19"
+    },
+    {
+      "Vendor Name": "Office Depot",
+      "Date": "11/11/2018",
+      "Category": "Office Supplies",
+      "Subtotal": "21.37",
+      "Tax": "1.09",
+      "Tip": "",
+      "Total": "22.46"
+    },
+    {
+      "Vendor Name": "La Quinta",
+      "Date": "05/16/2024",
+      "Category": "Lodging",
+      "Subtotal": "229.00",
+      "Tax": "5.00",
+      "Tip": "",
+      "Total": "244.00"
+    },
+    {
+      "Vendor Name": "Uber",
+      "Date": "11/06/2019",
+      "Category": "Transportation",
+      "Subtotal": "38.81",
+      "Tax": "",
+      "Tip": "",
+      "Total": "43.83"
+    },
+    {
+      "Vendor Name": "Deccan Spice",
+      "Date": "07/26/2019",
+      "Category": "Meals & Dining",
+      "Subtotal": "35.95",
+      "Tax": "2.98",
+      "Tip": "8.09",
+      "Total": "40.92"
+    },
+    {
+      "Vendor Name": "Hobby Lobby",
+      "Date": "",
+      "Category": "Other",
+      "Subtotal": "25.12",
+      "Tax": "",
+      "Tip": "",
+      "Total": "26.78"
+    },
+    {
+      "Vendor Name": "Newark Buffet",
+      "Date": "06/29/2019",
+      "Category": "Meals & Dining",
+      "Subtotal": "84.02",
+      "Tax": "8.20",
+      "Tip": "",
+      "Total": "92.22"
+    },
+    {
+      "Vendor Name": "Green Field",
+      "Date": "05/26/2016",
+      "Category": "Meals & Dining",
+      "Subtotal": "51.90",
+      "Tax": "4.68",
+      "Tip": "",
+      "Total": "56.58"
+    }
+  ]
+}

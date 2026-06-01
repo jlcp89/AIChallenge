@@ -1,0 +1,13 @@
+
+config        quality   in_tok    cost($)  composite
+----------------------------------------------------
+img@768        90.5%    10612   0.000663       1365
+img@1024       87.3%    13211   0.000793       1101
+img@1280       85.7%    13475   0.000806       1063
+
+remaining errors by config:
+  img@768      01:Date, 03:Tax, 12:Vendor Name, 14:Subtotal, 14:Tax, 16:Tax
+  img@1024     01:Date, 12:Vendor Name, 12:Subtotal, 14:Date, 14:Subtotal, 14:Tax, 16:Tax, 21:Tax
+  img@1280     01:Date, 03:Tax, 12:Vendor Name, 12:Subtotal, 14:Date, 14:Subtotal, 14:Tax, 16:Tax, 21:Tax
+
+Wrote /home/jl2/work/dt/AIChallenge/outputs/sweep_res.json
