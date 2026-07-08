@@ -1,0 +1,5 @@
+05/14/24  Room Charge        117.00
+05/14/24  GA Bed Tax $5.00     5.00
+05/15/24  Room Charge        117.00
+05/15/24  GA Bed Tax $5.00     5.00
+Total / Balance    244.00    0.00  / 244.00

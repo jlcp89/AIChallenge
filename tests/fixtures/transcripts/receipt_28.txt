@@ -1,0 +1,3 @@
+SUB TOTAL:    51.90
+Tax 1:    4.68
+TOTAL:    $56.58

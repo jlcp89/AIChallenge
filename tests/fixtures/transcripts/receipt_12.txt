@@ -1,0 +1,4 @@
+Subtotal:            21.37
+Sales Tax:            1.09
+Total:               22.46
+Total Savings: $26.20

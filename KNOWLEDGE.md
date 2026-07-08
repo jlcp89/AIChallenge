@@ -24,6 +24,12 @@ Debugging insights, environment quirks, and dependency gotchas that survive acro
 - **Solution**: Treat the prompt as a global object, not a set of independent rules. v2 reproduced byte-identically across runs (model is deterministic at temp 0), so the regressions were real prompt effects, not noise. Kept v2 as the stable local optimum.
 - **Prevention**: Don't chase single-cell fixes on a 9-example set — collateral damage on unrelated fields + overfit risk to the held-out 21. Stop when two independent improvement attempts both regress.
 
+### Ollama model tags are mutable — never quote a result without the blob digest
+- **Context**: Champion re-verification on 2026-07-08 after `qwen2.5vl:7b` had been deleted locally and re-pulled.
+- **Problem**: Same tag, different blob: quality 90.5% → 87.3%, input tokens 10,612 → 15,717 (+48% — image tokenization itself changed), and a different error profile (r16 Tax now right; three Date errors appeared). June's digest was never recorded, so its blob is unrecoverable and ALL June-measured numbers (champion 90.5%, cascade 95.24%) are retired.
+- **Solution**: `extract.model_digest()` is recorded in every run's metadata; baselines re-measured on digest `5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc`; the recipe pins this digest so the evaluator's August pull matches the measured blob.
+- **Prevention**: after ANY model re-pull or host change, re-verify the champion before trusting any number; treat "same tag" as meaningless for reproducibility.
+
 ## Environment Quirks
 
 <!-- Specific to this project's dev environment, CI, or deployment -->
