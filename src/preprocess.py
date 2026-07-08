@@ -14,13 +14,16 @@ import io
 from pathlib import Path
 
 import pytesseract
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 def prepare(image_path: Path, max_side: int = 1280, jpeg_quality: int = 85) -> bytes:
     with Image.open(image_path) as img:
-        rgb = img.convert("RGB")
-        rgb.thumbnail((max_side, max_side))
+        upright = ImageOps.exif_transpose(
+            img
+        )  # honor Orientation tag — phone photos arrive rotated
+        rgb = upright.convert("RGB")
+        rgb.thumbnail((max_side, max_side))  # downscale-only: never upscales below-max_side images
         buf = io.BytesIO()
         rgb.save(buf, format="JPEG", quality=jpeg_quality)
         return buf.getvalue()

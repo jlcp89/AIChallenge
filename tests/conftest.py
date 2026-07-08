@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-DOCS_ROOT = Path(__file__).resolve().parent.parent / "docs" / "Contestant Package - Lean AI Challenge"
+DOCS_ROOT = (
+    Path(__file__).resolve().parent.parent / "docs" / "Contestant Package - Lean AI Challenge"
+)
 RECEIPTS_DIR = DOCS_ROOT / "Example Receipts (9)"
 REFERENCE_XLSX = DOCS_ROOT / "Example_Reference_Answers.xlsx"
 
@@ -21,18 +23,11 @@ def reference_xlsx_path() -> Path:
 
 @pytest.fixture(scope="session")
 def reference_rows(reference_xlsx_path: Path) -> list[dict]:
-    """Loaded from Example_Reference_Answers.xlsx.
+    """One dict per receipt (`Filename` + SCHEMA_COLUMNS), via the same loader
+    the harness scores with — no second xlsx-parsing path to drift."""
+    from src.reference import load_reference
 
-    Returns one dict per receipt with keys matching SCHEMA_COLUMNS.
-    The actual column names in the xlsx may differ — inspect first and normalize here.
-    """
-    import openpyxl  # local import keeps test collection fast when pytest is just listing
-
-    wb = openpyxl.load_workbook(reference_xlsx_path, read_only=True, data_only=True)
-    ws = wb.active
-    rows = list(ws.iter_rows(values_only=True))
-    headers = [str(h) if h is not None else "" for h in rows[0]]
-    return [dict(zip(headers, row, strict=False)) for row in rows[1:]]
+    return load_reference(reference_xlsx_path)
 
 
 @pytest.fixture(scope="session")

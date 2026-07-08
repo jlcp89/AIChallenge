@@ -1,18 +1,63 @@
-"""End-to-end eval: run the current prompt against the 9 example receipts.
+"""Regression gates for the recipe.
 
-This is the regression gate. A candidate prompt promotes to champion only when:
-  1. Quality >= the champion's quality, AND
-  2. Quality x (RefCost / YourCost) > champion's same number, AND
-  3. No column regresses by more than 1 cell vs champion.
+Fast gate (default): re-scores the stored champion CSV against the reference
+xlsx. This pins BOTH the scorer semantics and the champion artifact to the
+measured 57/63 with its exact known error set — any drift fails loudly.
+
+Live gate (`-m slow`): re-runs the champion config end-to-end through Ollama
+and asserts the 80% contest floor plus no per-column regression vs champion.
 """
 
+import json
 from pathlib import Path
 
 import pytest
 
-PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+from src.score import score_run
+
+REPO = Path(__file__).resolve().parent.parent
+CHAMPION_DIR = REPO / "outputs" / "champion"
+
+CHAMPION_QUALITY = 57 / 63
+CHAMPION_KNOWN_ERRORS = {
+    ("receipt_01.jpg", "Date"),
+    ("receipt_03.jpg", "Tax"),
+    ("receipt_12.jpg", "Vendor Name"),
+    ("receipt_14.jpg", "Subtotal"),
+    ("receipt_14.jpg", "Tax"),
+    ("receipt_16.jpg", "Tax"),
+}
+
+
+def test_champion_csv_scores_the_measured_quality(reference_xlsx_path):
+    scored = score_run(CHAMPION_DIR / "rows.csv", reference_xlsx_path)
+    assert scored["overall"] == pytest.approx(CHAMPION_QUALITY)
+    assert {(e["file"], e["col"]) for e in scored["errors"]} == CHAMPION_KNOWN_ERRORS
+
+
+def test_champion_clears_the_contest_floor(reference_xlsx_path):
+    scored = score_run(CHAMPION_DIR / "rows.csv", reference_xlsx_path)
+    assert scored["overall"] >= 0.80
+
+
+def _ollama_ready() -> bool:
+    try:
+        import ollama
+
+        return any("qwen2.5vl:7b" in m.model for m in ollama.list().models)
+    except Exception:
+        return False
 
 
 @pytest.mark.slow
-def test_v1_baseline(example_receipts, reference_rows):
-    pytest.skip("Implement once src/extract.py is wired for gpt-4.1-nano.")
+def test_live_champion_run_holds_floor_and_columns(reference_xlsx_path):
+    if not _ollama_ready():
+        pytest.skip("Ollama server or qwen2.5vl:7b not available")
+    from src.promote import _run
+
+    _, _, scored, _ = _run()
+    champion = json.loads((CHAMPION_DIR / "champion.json").read_text())
+    assert scored["overall"] >= 0.80
+    one_cell = 1 / 9  # ADR-002: no column may regress by more than 1 cell
+    for column, accuracy in scored["per_column"].items():
+        assert accuracy >= champion["per_column"][column] - one_cell - 1e-9, column
