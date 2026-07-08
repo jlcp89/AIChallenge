@@ -77,8 +77,11 @@ def flag_reason(row: dict, lines: list[str]) -> tuple[str | None, str]:
     tax_lines = [ln for ln in lines if TAX_RE.search(ln)]
     if len(tax_lines) >= 2:
         return "two or more printed tax lines", "text"
-    if any(FEE_RE.search(ln) for ln in lines):
-        return "fee/surcharge wording in the totals block", "text"
+    if row["Tax"].strip() and any(FEE_RE.search(ln) for ln in lines):
+        # Fee wording only matters if stage 1 may have absorbed a fee INTO Tax
+        # (nonblank). Adjudicating an already-blank Tax on a no-tax-line receipt
+        # can only confirm or break it — measured 2026-07-08: broke receipt_16.
+        return "fee/surcharge wording and a nonblank extracted Tax", "text"
     if not row["Tax"].strip() and tax_lines:
         return "extracted Tax blank but a tax line is printed", "text"
     if row["Category"] == "Lodging" and not tax_lines:
