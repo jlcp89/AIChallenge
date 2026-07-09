@@ -9,6 +9,7 @@ and asserts the 80% contest floor plus no per-column regression vs champion.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -18,14 +19,12 @@ from src.score import score_run
 REPO = Path(__file__).resolve().parent.parent
 CHAMPION_DIR = REPO / "outputs" / "champion"
 
-CHAMPION_QUALITY = 57 / 63
+CHAMPION_QUALITY = 59 / 63
 CHAMPION_KNOWN_ERRORS = {
-    ("receipt_01.jpg", "Date"),
-    ("receipt_03.jpg", "Tax"),
     ("receipt_12.jpg", "Vendor Name"),
+    ("receipt_12.jpg", "Subtotal"),
     ("receipt_14.jpg", "Subtotal"),
-    ("receipt_14.jpg", "Tax"),
-    ("receipt_16.jpg", "Tax"),
+    ("receipt_14.jpg", "Total"),
 }
 
 
@@ -53,11 +52,24 @@ def _ollama_ready() -> bool:
 def test_live_champion_run_holds_floor_and_columns(reference_xlsx_path):
     if not _ollama_ready():
         pytest.skip("Ollama server or qwen2.5vl:7b not available")
-    from src.promote import _run
+    from src.cascade import run_cascade
 
-    _, _, scored, _ = _run()
+    result, _, _ = run_cascade(dry_run=False, variant="a", native_stage1=True)
     champion = json.loads((CHAMPION_DIR / "champion.json").read_text())
-    assert scored["overall"] >= 0.80
+    assert result["quality"] >= 0.80
     one_cell = 1 / 9  # ADR-002: no column may regress by more than 1 cell
-    for column, accuracy in scored["per_column"].items():
+    for column, accuracy in result["per_column"].items():
         assert accuracy >= champion["per_column"][column] - one_cell - 1e-9, column
+
+
+def test_recipe_embeds_the_exact_measured_prompts():
+    """recipe.md's fenced prompt blocks must be byte-identical to what the
+    harness sends (bench.load_prompt) — shipping an unmeasured prompt variant
+    is loss mode #1 for this submission."""
+    from src.bench import load_prompt
+
+    recipe = (REPO / "recipe.md").read_text()
+    blocks = re.findall(r"^````text\n(.*?)\n````$", recipe, flags=re.S | re.M)
+    assert len(blocks) == 2, "recipe.md must embed exactly two ````text prompt blocks"
+    assert blocks[0] == load_prompt(REPO / "prompts" / "v2.md")
+    assert blocks[1] == load_prompt(REPO / "prompts" / "tax_v4.md")

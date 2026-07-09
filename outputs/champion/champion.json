@@ -1,30 +1,29 @@
 {
-  "prompt": "v2",
+  "promoted_from": "run_20260708_190211_cascade_a_tax_v4_native",
+  "design": "cascade-a: v2 local stage1 (native bytes) + human-transcript flags + local tax_v4.md (text lines)",
   "model": "qwen2.5vl:7b",
-  "pathway": "local",
-  "resolution_px": 768,
-  "jpeg_quality": 85,
-  "ocr": false,
-  "input_tokens": 10612,
-  "output_tokens": 661,
-  "cost_usd_9examples": 0.0006628000000000001,
-  "quality": 0.9047619047619048,
-  "composite_vs_ref": 1365.0602063396268,
+  "model_digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+  "stage1_input": "native",
+  "quality": 0.9365079365079365,
+  "vendor_exact_case": 0.8888888888888888,
+  "cost_usd_9examples": 0.0009741,
+  "cost_per_receipt": 0.00010823333333333333,
+  "composite_real": 2.05933682373473,
   "per_column": {
     "Vendor Name": 0.8888888888888888,
-    "Date": 0.8888888888888888,
+    "Date": 1.0,
     "Category": 1.0,
-    "Subtotal": 0.8888888888888888,
-    "Tax": 0.6666666666666666,
+    "Subtotal": 0.7777777777777778,
+    "Tax": 1.0,
     "Tip": 1.0,
-    "Total": 1.0
+    "Total": 0.8888888888888888
   },
   "per_receipt": {
-    "receipt_01.jpg": false,
-    "receipt_03.jpg": false,
+    "receipt_01.jpg": true,
+    "receipt_03.jpg": true,
     "receipt_12.jpg": false,
     "receipt_14.jpg": false,
-    "receipt_16.jpg": false,
+    "receipt_16.jpg": true,
     "receipt_20.jpg": true,
     "receipt_21.jpg": true,
     "receipt_23.jpg": true,
@@ -32,22 +31,16 @@
   },
   "errors": [
     {
-      "file": "receipt_01.jpg",
-      "col": "Date",
-      "pred": "08/29/2024",
-      "ref": "08/23/2024"
-    },
-    {
-      "file": "receipt_03.jpg",
-      "col": "Tax",
-      "pred": "2.15",
-      "ref": 1.45
-    },
-    {
       "file": "receipt_12.jpg",
       "col": "Vendor Name",
       "pred": "Office Depot",
       "ref": "Office Depot/Office Max"
+    },
+    {
+      "file": "receipt_12.jpg",
+      "col": "Subtotal",
+      "pred": "46.90",
+      "ref": 21.37
     },
     {
       "file": "receipt_14.jpg",
@@ -57,15 +50,128 @@
     },
     {
       "file": "receipt_14.jpg",
-      "col": "Tax",
+      "col": "Total",
       "pred": "",
-      "ref": 10
+      "ref": 244
+    }
+  ],
+  "flags": [
+    {
+      "file": "receipt_01.jpg",
+      "stage1_tax": "",
+      "lines": [
+        "Total Sale    $ 25.46"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_03.jpg",
+      "stage1_tax": "1.55",
+      "lines": [
+        "SUBTOTAL    21.74",
+        "TAX 1   6.500 %    1.15",
+        "TAX 4   7.500 %    0.30",
+        "TOTAL    23.19",
+        "23.19  TOTAL PURCHASE"
+      ],
+      "reason": "two or more printed tax lines",
+      "mode": "text",
+      "adjudicated_tax": "1.45",
+      "overrode": true
+    },
+    {
+      "file": "receipt_12.jpg",
+      "stage1_tax": "1.09",
+      "lines": [
+        "Subtotal:            21.37",
+        "Sales Tax:            1.09",
+        "Total:               22.46",
+        "Total Savings: $26.20"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_14.jpg",
+      "stage1_tax": "",
+      "lines": [
+        "05/14/24  Room Charge        117.00",
+        "05/14/24  GA Bed Tax $5.00     5.00",
+        "05/15/24  Room Charge        117.00",
+        "05/15/24  GA Bed Tax $5.00     5.00",
+        "Total / Balance    244.00    0.00  / 244.00"
+      ],
+      "reason": "two or more printed tax lines",
+      "mode": "text",
+      "adjudicated_tax": "10.00",
+      "overrode": true
     },
     {
       "file": "receipt_16.jpg",
-      "col": "Tax",
-      "pred": "5.02",
-      "ref": null
+      "stage1_tax": "",
+      "lines": [
+        "Subtotal    $38.81",
+        "TNC Assessment Fee    $1.59",
+        "Tolls, Surcharges, and Fees    $2.40",
+        "Total    $43.83"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_20.jpg",
+      "stage1_tax": "2.98",
+      "lines": [
+        "SUB TOTAL: 35.95",
+        "Tax 1: 2.98",
+        "ORDER TOTAL: 38.93",
+        "18% TIPS: 8.09",
+        "TOTAL: $47.02"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_21.jpg",
+      "stage1_tax": "1.66",
+      "lines": [
+        "...OTAL    25.12",
+        "... TOTAL    1.66",
+        "...TAL    26.78"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_23.jpg",
+      "stage1_tax": "8.20",
+      "lines": [
+        "SUBTOTAL:            84.02",
+        "Tax(9.75%):           8.20",
+        "TOTAL:      92.22"
+      ],
+      "reason": null,
+      "mode": "text"
+    },
+    {
+      "file": "receipt_28.jpg",
+      "stage1_tax": "4.68",
+      "lines": [
+        "SUB TOTAL:    51.90",
+        "Tax 1:    4.68",
+        "TOTAL:    $56.58"
+      ],
+      "reason": null,
+      "mode": "text"
     }
-  ]
+  ],
+  "local_usage": {
+    "input_tokens": 15854,
+    "output_tokens": 647
+  },
+  "adjudicator_usage": {
+    "input_tokens": 740,
+    "output_tokens": 75
+  }
 }

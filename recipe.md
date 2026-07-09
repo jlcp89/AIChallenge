@@ -1,93 +1,152 @@
 # Recipe — Lean AI Challenge Submission
 
-> A human executes this recipe by hand using the chosen model's API or interface.
-> No code runs from this document. One model, one call per receipt, no OCR, no second pass.
+> A person executes this recipe using the model's API or interface. No code runs from
+> this document. Per receipt: **one extraction call**, plus — only for receipts matching
+> the checklist in Step 4 — **one short Tax second-opinion call**.
 
 ---
 
-## 1. Model
+## 1. Model and settings (used for every call)
 
-**Qwen2.5-VL 7B**, run locally on Ollama (model tag `qwen2.5vl:7b`).
+**Qwen2.5-VL 7B** on Ollama, model tag `qwen2.5vl:7b`, **pinned to digest**
+`sha256:5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc`.
 
-- Local-model pathway → contest pricing **$0.05 / $0.20** per million input/output tokens (half of GPT-4.1 Nano).
-- One model only. No cascade, no verifier model.
-
----
-
-## 2. Preprocess each receipt image
-
-For each `receipt_NN.jpg`:
-
-1. Resize so the **longest side is 768 pixels**, preserving aspect ratio.
-2. Re-encode as **JPEG, quality 85**.
-
-That is the only preprocessing. Do not OCR, deskew, binarize, or adjust contrast.
-
-> Why 768: it is the smallest resolution that keeps small printed digits legible.
-> Dropping to 640px loses ~6 quality points (digit misreads); going above 768px
-> raises token cost with no quality gain.
+- After `ollama pull qwen2.5vl:7b`, confirm the model's digest matches the one above
+  (shown by Ollama's model listing). Model tags are mutable upstream; every quality
+  number behind this recipe belongs to this exact blob.
+- Every call uses: **temperature 0**, **Ollama's JSON mode** (API parameter
+  `format: "json"`), and the prompt text and image together in a **single user message**.
+- Local-model pathway → contest pricing **$0.05 / $0.20** per million input/output tokens.
 
 ---
 
-## 3. Call the model — once per receipt
+## 2. Image preparation — none
 
-Send the preprocessed image together with the prompt below to `qwen2.5vl:7b`.
+Send each receipt image **file exactly as provided**. Do not resize, re-encode, crop,
+OCR, deskew, binarize, or adjust contrast. If an image displays rotated on screen,
+rotate it upright before sending; make no other change.
 
-Settings:
-- **temperature: 0** (reproducible output)
-- **response format: JSON**
-- One call per receipt. Do not retry. Do not send a second verification pass.
+> Why: measured on this model, token cost does not change with image resolution, and
+> downscaling caused date misreads. Preprocessing would add risk and save nothing.
 
-### Prompt to send (verbatim)
+---
 
-```
+## 3. Extraction call — once per receipt
+
+Send the following prompt **byte-for-byte**, together with the receipt image, as one
+user message. The block below intentionally contains horizontal rules, an
+"## Example output" heading, and a ```json fence — they are part of the prompt.
+Send everything inside the outer fence exactly as printed.
+
+````text
 You are an expense extraction assistant. Given one machine-printed receipt image, return a JSON object with exactly these 7 keys: `Vendor Name`, `Date`, `Category`, `Subtotal`, `Tax`, `Tip`, `Total`.
 
-Schema rules — non-negotiable:
+**Schema rules — non-negotiable:**
 
 - `Vendor Name`: the business's common brand name as printed. Use the SHORTEST form that identifies the brand. Drop sub-descriptors (e.g. "Inn & Suites by Wyndham"), legal suffixes ("Inc.", "LLC"), location names, and store numbers. Example: print "La Quinta", not "La Quinta Inn & Suites by Wyndham Forsyth". If the header prints a combined brand (e.g. "Office Depot/Office Max"), keep it as printed.
 - `Date`: transaction date in `MM/DD/YYYY` format. The year MUST be 4 digits — if the receipt prints a 2-digit year (e.g. "24" or "/17"), expand it to the full year (2024, 2017). For hotel folios, use the checkout (departure) date. For parking receipts, use the departure date.
 - `Category`: exactly one of `Meals & Dining`, `Transportation`, `Lodging`, `Office Supplies`, `Fuel`, `Other`. Use `Other` if the receipt does not cleanly fit the first five. A general retail or craft store is `Other`, not `Office Supplies`, unless it is specifically an office-supply store.
 - `Subtotal`: pre-tax amount for items/services. Number only, no currency symbol. On a hotel folio this is the room charge before taxes — it is NOT the final Total. Never copy the Total into Subtotal.
-- `Tax`: sales/occupancy tax amount only. NOT regulatory surcharges, service fees, convenience fees, or donations. If the receipt shows more than one tax line, sum them. Read tax even on multi-line folios — do not leave it blank if a tax line is present. Empty string "" if no tax is shown on the receipt.
-- `Tip`: gratuity amount only. NOT service fees. Empty string "" if not shown.
+- `Tax`: sales/occupancy tax amount only. NOT regulatory surcharges, service fees, convenience fees, or donations. If the receipt shows more than one tax line, sum them. Read tax even on multi-line folios — do not leave it blank if a tax line is present. Empty string `""` if no tax is shown on the receipt.
+- `Tip`: gratuity amount only. NOT service fees. Empty string `""` if not shown.
 - `Total`: total amount charged. Number only.
 
-Blank vs zero:
-- Use "" (empty string) when a field is NOT shown on the receipt.
-- Use "0.00" when the field IS shown and explicitly says zero.
-- "" and "0.00" mean different things — do not collapse them.
+**Blank vs zero:**
+- Use `""` (empty string) when a field is NOT shown on the receipt.
+- Use `"0.00"` when the field IS shown and explicitly says zero.
+- `""` and `"0.00"` mean different things — do not collapse them.
 
-Math: `Subtotal + Tax + Tip` will NOT always equal `Total`. That is expected (charges like regulatory fees don't belong in any of our columns). Do not invent values to make the math balance.
+**Math:** `Subtotal + Tax + Tip` will NOT always equal `Total`. That is expected (charges like regulatory fees don't belong in any of our columns). Do not invent values to make the math balance.
 
-Output: JSON object only. No prose, no markdown, no code fences.
+**Output:** JSON object only. No prose, no markdown, no code fences.
+
+---
+
+## Example output
+
+```json
+{"Vendor Name": "Joe's Diner", "Date": "03/14/2026", "Category": "Meals & Dining", "Subtotal": "23.50", "Tax": "1.88", "Tip": "5.00", "Total": "30.38"}
 ```
 
 ---
-
-## 4. Parse the model response
-
-For each receipt, read the 7 keys from the returned JSON object.
-
-If the model returns malformed or wrong-keyed JSON, record a blank row for that
-receipt and move on. Do not retry — one clean attempt per receipt is the contest math.
+````
 
 ---
 
-## 5. Assemble the final table
+## 4. Second opinion on Tax — only for flagged receipts
 
-One header row + 30 data rows, in this column order:
+Look at the receipt's totals/charges area (the lines after the itemized goods).
+**Flag** the receipt if ANY of the following is true:
+
+1. **Two or more printed tax lines** — e.g. `TAX 1` and `TAX 4` at different rates, or
+   a hotel folio printing the same room-tax line once per night.
+2. Any line whose label mentions a **fee, surcharge, service charge, donation,
+   assessment, or levy** — *and* Step 3 returned a **nonblank** `Tax`.
+3. Step 3 returned a **blank** `Tax`, but a tax line **is printed** on the receipt.
+4. The receipt is **Lodging** and you cannot read any tax line.
+
+Leave every unflagged receipt untouched. (On the 9 example receipts, exactly 2 flag.)
+
+For each flagged receipt:
+
+**a. Transcribe the charge lines.** From the totals/charges area, copy **exactly as
+printed** every line whose label mentions tax, fee, charge, service, surcharge, toll,
+assessment, tip, gratuity, donation, subtotal, or total, together with its amount.
+If a line appears several times (per-night folio taxes), copy it once per occurrence.
+Do not correct, dedupe, or reinterpret anything.
+
+**b. Send the adjudication call** — text only, no image, same settings as Step 1:
+the prompt below byte-for-byte, then the header line
+`Receipt lines (copied exactly as printed):`, then your transcribed lines.
+For flag case 4 only: write `(none provided — use the attached image)` in place of
+the lines and attach the original receipt image.
+
+````text
+You are given lines copied exactly as printed from ONE receipt's totals section. Decide the sales-tax amount. (If an image is attached instead, read the totals section from the image.)
+
+Step 1 — list every line that IS a tax: any line named "tax" (sales tax, city/state tax, occupancy or room tax, Tax 1/Tax 2). Hotel folios print the same tax once per night — list every occurrence. Lines named fee, service charge, surcharge, toll, assessment, convenience, processing, donation, tip, or gratuity are NOT tax, whatever the amount.
+
+Step 2 — answer from that list only: Tax is the sum of the listed amounts. If the list is empty, Tax is "" (empty string) — never "0.00" unless a printed tax line literally reads 0.00. Number only, no currency symbol.
+
+Output JSON only, exactly two keys:
+{"tax_lines": ["TAX 1 6.500% 1.15", "TAX 4 7.500% 0.30"], "Tax": "1.45"}
+{"tax_lines": [], "Tax": ""}
+
+---
+````
+
+**c. Merge.** If the reply is a JSON object containing a `Tax` key, replace ONLY the
+`Tax` value from Step 3 with the reply's value. If the reply is malformed or lacks a
+`Tax` key, keep Step 3's value. Never change any other field.
+
+---
+
+## 5. Handle each model response
+
+From the Step-3 reply, read exactly the 7 keys. If a reply is not parseable JSON,
+record a fully blank row for that receipt and move on — do not retry.
+
+Then normalize each field by hand:
+
+- **Date** → `MM/DD/YYYY`: pad month and day to two digits; if the model wrote a
+  2-digit year, prepend `20` (e.g. `8/23/24` → `08/23/2024`).
+- **Money** (Subtotal, Tax, Tip, Total): remove any `$` and thousands commas; write
+  with exactly two decimals (e.g. `5` → `5.00`). A blank stays blank — never turn a
+  blank into `0.00`, and never turn `0.00` into a blank.
+- All other fields: keep exactly as returned.
+
+---
+
+## 6. Assemble the final table
+
+One header row, then one row per receipt in **ascending numeric filename order**,
+columns exactly:
 
 | Vendor Name | Date | Category | Subtotal | Tax | Tip | Total |
 
-Row order matches `receipt_01.jpg` through `receipt_30.jpg`.
+Conventions:
 
----
-
-## 6. Output format conventions
-
-- Dates: `MM/DD/YYYY` (4-digit year).
-- Money: number with two decimals, no currency symbol (e.g. `23.50`).
-- Blank cell (not shown on receipt): leave empty.
-- `0.00` (explicitly zero on receipt): write `0.00`. Blank ≠ `0.00`.
-- `Subtotal + Tax + Tip` will not always equal `Total`. That is expected — do not adjust.
+- Blank cell = the information is not shown on the receipt.
+- `0.00` = the receipt explicitly prints zero. Blank ≠ `0.00`.
+- `Subtotal + Tax + Tip` will not always equal `Total`. That is expected (fees and
+  surcharges belong to no column) — do not adjust anything to force the math.

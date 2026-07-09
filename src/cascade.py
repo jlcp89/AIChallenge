@@ -89,10 +89,13 @@ def flag_reason(row: dict, lines: list[str]) -> tuple[str | None, str]:
     return None, "text"
 
 
-def stage1_and_flag(receipts: list[Path], prompt_v2: str) -> tuple[list[dict], list[dict], dict]:
+def stage1_and_flag(
+    receipts: list[Path], prompt_v2: str, native: bool = False
+) -> tuple[list[dict], list[dict], dict]:
     rows, flags, in_tok, out_tok = [], [], 0, 0
     for path in receipts:
-        row_list, usage = extract_local(prompt_v2, image_bytes=prepare(path, max_side=CHEAP_SIDE))
+        image = path.read_bytes() if native else prepare(path, max_side=CHEAP_SIDE)
+        row_list, usage = extract_local(prompt_v2, image_bytes=image)
         row = row_list[0]
         in_tok += usage["input_tokens"]
         out_tok += usage["output_tokens"]
@@ -150,7 +153,12 @@ def stage3_adjudicate(rows: list[dict], flags: list[dict], tax_prompt: str, vari
         if not flag["reason"]:
             continue
         use_image = variant == "b" or flag["mode"] == "image"
-        image = prepare(RECEIPTS_DIR / flag["file"], max_side=ADJ_IMAGE_SIDE) if use_image else None
+        image = None
+        if use_image:
+            src_path = RECEIPTS_DIR / flag["file"]
+            # variant a matches the recipe's no-preprocessing rule (original bytes);
+            # variant b keeps the 1024px form its runs were measured with.
+            image = src_path.read_bytes() if variant == "a" else prepare(src_path, ADJ_IMAGE_SIDE)
         lines = [] if use_image else flag["lines"]
         second_tax, usage = adjudicate_tax_local(tax_prompt, lines, image)
         in_tok += usage["input_tokens"]
@@ -185,12 +193,16 @@ def _print_summary(result: dict, champ: dict) -> None:
         print(f"  MISS {err['file']} {err['col']}: pred={err['pred']!r} ref={err['ref']!r}")
 
 
-def run_cascade(dry_run: bool, variant: str) -> tuple[dict, list[dict], list[Path]]:
+def run_cascade(
+    dry_run: bool, variant: str, native_stage1: bool = False
+) -> tuple[dict, list[dict], list[Path]]:
     receipts = sorted(RECEIPTS_DIR.glob("receipt_*.jpg"))
     ref_by_file = {r["Filename"]: r for r in load_reference(REFERENCE_XLSX)}
     reference = [ref_by_file[p.name] for p in receipts]
     champ = json.loads(CHAMPION_JSON.read_text())
-    rows, flags, local_usage = stage1_and_flag(receipts, load_prompt(PROMPTS_DIR / "v2.md"))
+    rows, flags, local_usage = stage1_and_flag(
+        receipts, load_prompt(PROMPTS_DIR / "v2.md"), native=native_stage1
+    )
     flagged = [f for f in flags if f["reason"]]
     print(f"flagged {len(flagged)}/{len(receipts)} receipts:")
     for f in flagged:
@@ -209,8 +221,10 @@ def run_cascade(dry_run: bool, variant: str) -> tuple[dict, list[dict], list[Pat
     cost = cost_dollars("local", local_usage["input_tokens"], local_usage["output_tokens"])
     cost += cost_dollars("local", adj_usage["input_tokens"], adj_usage["output_tokens"])
     result = {
-        "design": f"cascade-{variant}: v2 local stage1 + human-transcript flags + "
-        f"local {prompt_name} ({'image@1024' if variant == 'b' else 'text lines'})",
+        "design": f"cascade-{variant}: v2 local stage1 "
+        f"({'native bytes' if native_stage1 else f'{CHEAP_SIDE}px'}) + human-transcript flags "
+        f"+ local {prompt_name} ({'image@1024' if variant == 'b' else 'text lines'})",
+        "stage1_input": "native" if native_stage1 else f"{CHEAP_SIDE}px jpeg85",
         "variant": variant,
         "tax_prompt": prompt_name,
         "model_digest": model_digest(),
@@ -237,10 +251,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="stop after stage 2")
     parser.add_argument("--variant", choices=("a", "b"), default="a")
+    parser.add_argument("--native-stage1", action="store_true", help="send original file bytes")
     args = parser.parse_args()
-    result, rows, receipts = run_cascade(dry_run=args.dry_run, variant=args.variant)
+    result, rows, receipts = run_cascade(
+        dry_run=args.dry_run, variant=args.variant, native_stage1=args.native_stage1
+    )
     stem = Path(VARIANT_PROMPT[args.variant]).stem
-    run_dir = OUT_DIR / f"run_{datetime.now():%Y%m%d_%H%M%S}_cascade_{args.variant}_{stem}"
+    native_tag = "_native" if args.native_stage1 else ""
+    run_dir = (
+        OUT_DIR / f"run_{datetime.now():%Y%m%d_%H%M%S}_cascade_{args.variant}_{stem}{native_tag}"
+    )
     write_run(run_dir, receipts, rows, result)
     print(f"\nWrote {run_dir}")
 

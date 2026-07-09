@@ -1,84 +1,102 @@
 # Process Documentation — Lean AI Challenge
 
 Every decision below was made by measurement on the 9 example receipts (63 cells,
-binary per-cell scoring, blank ≠ $0.00 enforced), not by assumption.
+binary per-cell scoring with blank ≠ $0.00 enforced by a unit-tested scorer). The
+final configuration was run twice end-to-end and reproduced **byte-identically**.
+All numbers belong to the exact model blob pinned in the recipe.
 
 ---
 
-## 1. Why this model?
+## 1. Model choice — and why the recipe pins a digest
 
-**Qwen2.5-VL 7B on the local pathway.** The local pathway is priced at $0.05/$0.20
-per M tokens — half of GPT-4.1 Nano and ~6× cheaper than Gemini 2.5 Flash on output.
-Since the score is `Quality × (Reference Cost ÷ Your Cost)`, the cheapest model that
-clears the 80% quality floor wins, and the local model has a structural cost
-advantage built in. We measured Qwen2.5-VL at **90.5% quality** on the examples —
-10.5 points above the floor — so there was no reason to pay for a pricier model.
-GPT-4.1 Nano and Gemini were not needed and would only have raised cost.
+**Qwen2.5-VL 7B on the local pathway** ($0.05/$0.20 per M tokens — the cheapest tier;
+half of GPT-4.1 Nano, ~6× under Gemini 2.5 Flash on output). Since the score is
+`Quality × (Reference Cost ÷ Your Cost)`, the cheapest model that clears the 80%
+floor with margin wins. Measured final quality: **93.65%** — 13.65 points above the
+hard-zero floor. The commercial models were never needed.
 
----
+**Why the digest pin:** during iteration we re-pulled `qwen2.5vl:7b` and the same
+tag delivered a *different* model — quality moved 90.5% → 87.3% on identical inputs
+and the error profile changed. Ollama tags are mutable; a recipe that names only a
+tag is unreproducible. The recipe therefore pins the exact blob digest, so the
+evaluation runs the model we measured.
 
-## 2. Why this prompting approach?
+## 2. Input representation — send the original image, untouched
 
-**Single call per receipt, JSON output, all rules in one prompt.** The seven fields
-divide into easy ones (Vendor, Total, Subtotal, Date) and judgment-heavy ones
-(Category, Tax-vs-surcharge, blank-vs-$0.00). None of the hard fields required a
-second model call — they were addressed with explicit prompt rules at zero extra
-cost: a 4-digit-year rule, a vendor-brevity rule, a surcharge-exclusion rule for Tax,
-and an explicit blank-vs-zero distinction. JSON output (not a free-form table) made
-parsing deterministic.
+We benchmarked four input modes (full-res image, downscaled image, image + Tesseract
+OCR text, OCR text only). OCR-text-only scored 63.5% — below the floor — because flat
+text destroys the layout that separates tax from surcharge and subtotal from total;
+image+OCR added cost without quality once the prompt was tuned. OCR was dropped.
 
----
+We then swept resolution on the pinned blob: 512, 640, 768, 1024 px and native all
+produce the **same input-token count** (the model's vision frontend normalizes
+internally), so resolution is not a cost lever at all. Quality-wise, downscaling
+actively hurt: at 768px the model misread a hotel checkout date and a date digit
+that it reads correctly from the original bytes. Final decision: **no preprocessing
+of any kind** — cheapest to describe, nothing for an evaluator to get wrong, and
+measurably better than any resized variant.
 
-## 3. Why these image-preprocessing settings? (768px, JPEG 85, no OCR)
+## 3. Prompting — one extraction call, schema rules + a one-shot example
 
-The receipts are machine-printed and legible, so legibility filters (deskew,
-contrast, binarize) solve a non-problem and only hurt reproducibility. The one real
-lever is resolution, because vision-model input tokens scale with it. We swept
-512/640/768px:
+A single JSON-mode call per receipt at temperature 0. The prompt carries hard rules
+for the judgment-heavy fields (tax-vs-surcharge exclusion, blank-vs-`0.00`,
+checkout-date for folios, vendor brevity, the six categories) plus a one-shot
+example row that anchors the output shape. The recipe embeds the prompt
+**byte-for-byte as measured** — we measured this model regressing ~1.6 points from
+cosmetic wording edits (twice), so the submitted text is exactly the tested string,
+odd-looking separators included.
 
-| resolution | quality | cost ($, 9 receipts) |
-|------------|--------:|---------------------:|
-| 512px | 84.1% | 0.000555 |
-| 640px | 84.1% | 0.000608 |
-| **768px** | **90.5%** | **0.000663** |
+## 4. Step count — one call, plus a bounded second opinion on Tax only
 
-There is a legibility cliff between 640 and 768: below 768 the model misreads small
-digits (dates, cents). 768px is the smallest resolution that holds quality, so it is
-the cost-optimal choice that stays safely above the floor.
+Tax was the weakest column single-pass (67%), failing on three receipt archetypes:
+two-rate receipts (`TAX 1` + `TAX 4`), hotel folios printing the same tax per night,
+and fee lines absorbed into Tax. These are exactly the archetypes likely to recur in
+the held-out set, and Tax misses are the main floor risk.
 
-**We tested OCR and rejected it with data.** We benchmarked four input modes:
-full-res image, low-res image, low-res image + Tesseract OCR text, and OCR text only.
-OCR-text-only scored 63.5% — below the floor — because flat OCR destroys the spatial
-layout that disambiguates tax-vs-surcharge and subtotal-vs-total. Image + OCR did help
-a *weak* prompt (+5 points), but once the prompt was tuned, the image-only model
-matched that quality at lower cost, and OCR became pure overhead (it also occasionally
-anchored the model on its own misreads). So the final recipe uses no OCR — simpler for
-the evaluator, no extra tooling, and cheaper.
+The fix is a **person-applied checklist** (4 rules read off the printed totals
+lines) that flags a receipt for one extra ~200-token text call: the person copies
+the totals-section lines as printed, and the model — given only that evidence — must
+first list the genuine tax lines, then sum them (empty list → blank, never `0.00`).
+On the examples this flags 2 of 9 receipts, costs **+$0.00005 per 9 receipts**, and
+takes the Tax column from 67% to **100%** (+4.8 points overall for −0.7% composite).
 
----
+Rejected alternatives, all measured or projected: re-sending the image for
+adjudication (identical quality, +19% cost); a full second extraction pass (~2×
+cost); a GPT-4.1 Nano adjudicator (2× token price — projected strictly worse).
+Two guard rails came from observed failures, not caution: a receipt whose Tax is
+already blank is never adjudicated on fee wording alone (doing so broke a correct
+cell — the model invented a tax from fee lines), and a malformed or key-less reply
+never overrides the first answer.
 
-## 4. Why this number of steps? (one)
+## 5. Output handling — deterministic, by hand
 
-One LLM call per receipt, no verifier, no retry. A verification pass re-sends the
-image and doubles the per-receipt input-token cost; the quality headroom above the
-floor did not justify it. Retrying malformed responses inflates cost for marginal
-recovery — a blank row is cheaper and rarely needed (the model returns valid JSON
-reliably at temperature 0 with JSON formatting on).
+Two normalization rules a person applies to the model's reply: dates padded to
+`MM/DD/YYYY` with 2-digit years expanded to `20YY`, and money written bare with two
+decimals. This fixed a format-only date miss for free. Blank and `0.00` are carried
+through unchanged in both directions — the scorer that produced every number in
+this document enforces that distinction, so the recipe's outputs are graded exactly
+as measured.
 
----
+## 6. Cost and score arithmetic
 
-## 5. Trade-offs and what was left on the table
+Final measured run (twice, byte-identical): quality **93.65%**, total cost
+**$0.000974 per 9 receipts = $0.000108 per receipt**, against the published
+reference cost of $0.000238 per receipt → cost multiplier **2.20×**, composite
+**≈ 2.06**. Token counts are the runtime's own accounting (vision tokens included)
+and were identical across repeated runs.
 
-- **Prompt over-tuning, stopped deliberately.** Two attempts to push past 90.5%
-  (v3, v4) both regressed to 88.9%. We found the 7B model is *globally* sensitive to
-  prompt wording — editing only the Tax rule perturbed unrelated Date and Total fields.
-  The 90.5% prompt is a stable local optimum (it reproduced byte-identically across
-  runs); chasing the last few cells on 9 examples risked overfitting the held-out 21,
-  so we stopped.
-- **The aggressive cost play (512px, composite 1515, +11%) was rejected** because its
-  84.1% quality leaves only a 4-point margin over the hard-zero 80% floor — too thin a
-  hedge for 21 unseen receipts.
-- **Remaining known errors are hard perception/ambiguity cases**, not prompt-fixable:
-  a genuine digit misread, a two-tax-rate receipt, a combined-brand vendor name, and a
-  hotel folio's subtotal/tax. We accepted these rather than add fragile receipt-specific
-  rules.
+We deliberately did **not** ship the cheapest measured variant (no second opinion:
+composite ≈ 2.10–2.14 at 90.5–92.1% quality). The cascade's ~3% composite price
+buys a 100% Tax column and +3 points of floor margin on the receipt archetypes most
+likely to repeat among the 21 unseen receipts. With a hard-zero floor at 80%, that
+insurance is worth more than a 3% composite edge — the composite spread between our
+variants is smaller than this document's own ±10% modifier.
+
+## 7. Known limits, stated plainly
+
+The four residual example errors are perception/ambiguity cases (a combined-brand
+vendor name, a "You Pay"-vs-"Retail" discount subtotal, a folio's subtotal/total
+pairing). Receipt-specific prompt rules could chase them, but on a 9-example
+development set that is overfitting risk, not quality — we declined. Single-pass
+extraction shows occasional one-cell run-to-run variance on two known cells; the
+flag-and-adjudicate layer itself reproduced byte-identically in every measurement.
