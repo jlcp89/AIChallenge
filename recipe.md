@@ -11,11 +11,17 @@
 **Qwen2.5-VL 7B** on Ollama, model tag `qwen2.5vl:7b`, **pinned to digest**
 `sha256:5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc`.
 
-- After `ollama pull qwen2.5vl:7b`, confirm the model's digest matches the one above
-  (shown by Ollama's model listing). Model tags are mutable upstream; every quality
-  number behind this recipe belongs to this exact blob.
-- Every call uses: **temperature 0**, **Ollama's JSON mode** (API parameter
-  `format: "json"`), and the prompt text and image together in a **single user message**.
+- After `ollama pull qwen2.5vl:7b`, verify the pin: Ollama's model listing shows a
+  12-character model ID — it must read `5ced39dfa4ba`, the first 12 characters of the
+  digest above. Model tags are mutable upstream; the quality numbers in our process
+  documentation were measured on this exact blob.
+- **If the ID does not match** (the upstream tag has moved since submission): proceed
+  with the recipe unchanged on the tag's current blob — every step is
+  model-version-independent — and note the digest actually used. Ollama cannot pull a
+  superseded blob by digest, so this is the defined fallback, not a judgment call.
+- Every call uses **temperature 0** and **Ollama's JSON mode** (API parameter
+  `format: "json"`). A call's prompt text — and its image, for the calls that send
+  one — go together in a **single user message**.
 - Local-model pathway → contest pricing **$0.05 / $0.20** per million input/output tokens.
 
 ---
@@ -23,8 +29,9 @@
 ## 2. Image preparation — none
 
 Send each receipt image **file exactly as provided**. Do not resize, re-encode, crop,
-OCR, deskew, binarize, or adjust contrast. If an image displays rotated on screen,
-rotate it upright before sending; make no other change.
+OCR, deskew, binarize, or adjust contrast. One safety-net exception: if an image
+displays rotated on screen, rotate it upright with any image tool before sending —
+no example receipt needed this, and it is the only permitted change.
 
 > Why: measured on this model, token cost does not change with image resolution, and
 > downscaling caused date misreads. Preprocessing would add risk and save nothing.
@@ -95,11 +102,11 @@ assessment, tip, gratuity, donation, subtotal, or total, together with its amoun
 If a line appears several times (per-night folio taxes), copy it once per occurrence.
 Do not correct, dedupe, or reinterpret anything.
 
-**b. Send the adjudication call** — text only, no image, same settings as Step 1:
-the prompt below byte-for-byte, then the header line
-`Receipt lines (copied exactly as printed):`, then your transcribed lines.
-For flag case 4 only: write `(none provided — use the attached image)` in place of
-the lines and attach the original receipt image.
+**b. Send the adjudication call**, same settings as Step 1. For flag cases 1–3 it is
+a **text-only** call (no image): the prompt below byte-for-byte, then the header line
+`Receipt lines (copied exactly as printed):`, then your transcribed lines. For flag
+case 4 only, it is a vision call: write `(none provided — use the attached image)` in
+place of the lines and attach the original receipt image.
 
 ````text
 You are given lines copied exactly as printed from ONE receipt's totals section. Decide the sales-tax amount. (If an image is attached instead, read the totals section from the image.)
@@ -123,10 +130,12 @@ Output JSON only, exactly two keys:
 
 ## 5. Handle each model response
 
-From the Step-3 reply, read exactly the 7 keys. If a reply is not parseable JSON,
-record a fully blank row for that receipt and move on — do not retry.
+From the Step-3 reply, read exactly the 7 keys. A key that is missing or `null`
+counts as blank. If a reply is not parseable JSON at all, send the identical call
+once more; if the second reply is also unparseable, record a fully blank row for
+that receipt and move on. (No measured call ever needed the retry.)
 
-Then normalize each field by hand:
+Then normalize each field by hand — including a Tax value merged in Step 4c:
 
 - **Date** → `MM/DD/YYYY`: pad month and day to two digits; if the model wrote a
   2-digit year, prepend `20` (e.g. `8/23/24` → `08/23/2024`).
@@ -139,7 +148,8 @@ Then normalize each field by hand:
 
 ## 6. Assemble the final table
 
-One header row, then one row per receipt in **ascending numeric filename order**,
+Produce one file (CSV, or whatever tabular format the evaluation requests): one
+header row, then one row per receipt in **ascending numeric filename order**,
 columns exactly:
 
 | Vendor Name | Date | Category | Subtotal | Tax | Tip | Total |

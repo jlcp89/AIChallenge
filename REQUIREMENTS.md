@@ -12,7 +12,8 @@ Work items for the Lean AI Challenge submission. Use `/new-feature` to add items
 **Created:** 2026-05-28
 **Priority:** high
 
-> **Done (commit fa143f5):** Harness implemented and exercised end-to-end (preprocess/extract/score/reference/bench/sweep/promote). Deviation from the original plan: wired the **local** pathway (`qwen2.5vl:7b`) instead of GPT-4.1 Nano, per ADR-001's local-first decision (ADR-004). `tests/test_recipe.py` is still a skip stub — the real eval lives in `src/bench.py`/`src/sweep.py`; rewiring it into a ≥80% regression gate is the open follow-up.
+> **Done (commit fa143f5):** Harness implemented and exercised end-to-end (preprocess/extract/score/reference/bench/sweep/promote). Deviation from the original plan: wired the **local** pathway (`qwen2.5vl:7b`) instead of GPT-4.1 Nano, per ADR-001's local-first decision (ADR-004).
+> **Follow-up closed (2026-07-08):** `tests/test_recipe.py` is now a real gate — champion CSV pinned to its exact measured error set + 80% floor assertion + prompt byte-fidelity test + a `-m slow` live end-to-end gate; scorer/extract/cascade have 36 unit tests.
 
 ### Problem
 The repo has the contest brief and example data, but no Python harness, no `recipe.md`, and no `prompts/v1.md`. Without these, every iteration has to be done by hand in a vendor playground, which is too slow to reach a winning submission.
